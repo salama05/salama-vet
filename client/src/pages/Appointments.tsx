@@ -18,6 +18,8 @@ import {
 import { ar } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Plus, Clock, User, Activity, FileText, X, Check, Trash2 } from 'lucide-react';
 import ExportMenu from '../components/ExportMenu';
+import { AuthContext } from '../context/AuthContext';
+import { useContext } from 'react';
 
 interface Appointment {
     _id: string;
@@ -36,6 +38,7 @@ interface Customer {
 }
 
 const Appointments: React.FC = () => {
+    const { user } = useContext(AuthContext)!;
     const [currentDate, setCurrentDate] = useState(new Date());
     const [appointments, setAppointments] = useState<Appointment[]>();
     const [customers, setCustomers] = useState<Customer[]>();
@@ -255,10 +258,10 @@ const Appointments: React.FC = () => {
                                 key={day.toString()}
                                 onClick={() => handleDateClick(day)}
                                 className={`
-                                    border-b border-l border-gray-100 p-2 min-h-[100px] cursor-pointer hover:bg-blue-50 transition-colors relative group
-                                    ${!isSameMonth(day, monthStart) ? 'bg-gray-50 text-gray-400' : 'bg-white'}
-                                    ${isToday(day) ? 'bg-blue-50/30' : ''}
-                                `}
+                                            border-b border-l border-gray-100 p-2 min-h-[100px] cursor-pointer hover:bg-blue-50 transition-colors relative group
+                                            ${!isSameMonth(day, monthStart) ? 'bg-gray-50 text-gray-400' : 'bg-white'}
+                                            ${isToday(day) ? 'bg-blue-50/30' : ''}
+                                        `}
                             >
                                 <div className={`
                                     text-sm font-medium mb-1 w-7 h-7 flex items-center justify-center rounded-full

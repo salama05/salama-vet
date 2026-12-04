@@ -1,6 +1,7 @@
 import React, { useContext } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import DemoToast from './DemoToast';
 import {
     LayoutDashboard,
     Package,
@@ -17,7 +18,10 @@ import {
     UserCircle,
     History,
     ClipboardList,
-    Calendar
+    Calendar,
+    ShieldCheck,
+    Clock,
+    AlertTriangle
 } from 'lucide-react';
 
 const Layout = () => {
@@ -30,6 +34,12 @@ const Layout = () => {
     if (!user) {
         return null;
     }
+
+    const isDemoMode =
+        user.role === 'demo' ||
+        user.username === 'demo' ||
+        user.clinicId === 'demo-clinic-id' ||
+        localStorage.getItem('demo_mode') === 'true';
 
     const handleLogout = () => {
         logout();
@@ -108,9 +118,32 @@ const Layout = () => {
                         </div>
                         <div className={`overflow-hidden transition-all duration-200 ${!sidebarOpen && 'hidden w-0'}`}>
                             <p className="text-sm font-bold text-gray-800 dark:text-white truncate">{user.username}</p>
-                            <p className="text-xs text-gray-500 truncate capitalize">{user.role}</p>
-                            <div className="mt-1 px-2 py-0.5 bg-primary/10 rounded text-[10px] text-primary font-mono truncate">
-                                عيادة: {user.clinicId}
+                            <p className="text-xs text-gray-500 truncate capitalize mb-1">{user.role}</p>
+
+                            <div className="flex flex-col gap-1">
+                                {isDemoMode && (
+                                    <div className="mb-2 px-2 py-1 bg-red-100 dark:bg-red-900/30 rounded-lg text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/30 flex items-center gap-1.5 animate-pulse">
+                                        <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                                        <span className="text-[10px] font-black uppercase tracking-widest">إصدار تجريبي (Demo)</span>
+                                    </div>
+                                )}
+                                <div className="flex items-center gap-1.5 px-2 py-1 bg-primary/10 rounded-lg text-primary border border-primary/20">
+                                    <ShieldCheck className="w-3.5 h-3.5" />
+                                    <span className="text-[10px] font-bold tracking-wider">{user.licenseStatus?.plan || user.plan || 'No Plan'}</span>
+                                </div>
+
+                                {(user.licenseStatus?.expiresAt || user.licenseExpiresAt) && (
+                                    <div className="flex items-center gap-1.5 px-2 py-1 bg-amber-50 dark:bg-amber-900/20 rounded-lg text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-800/30">
+                                        <Clock className="w-3.5 h-3.5" />
+                                        <span className="text-[10px] font-medium">
+                                            ينتهي: {new Date(user.licenseStatus?.expiresAt || user.licenseExpiresAt!).toLocaleDateString('ar-DZ')}
+                                        </span>
+                                    </div>
+                                )}
+
+                                <div className="mt-1 px-2 py-0.5 bg-gray-100 dark:bg-slate-600 rounded text-[10px] text-gray-600 dark:text-gray-300 font-mono truncate">
+                                    عيادة: {user.clinicId}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -186,9 +219,32 @@ const Layout = () => {
                         </div>
                         <div className="overflow-hidden">
                             <p className="text-sm font-bold text-gray-800 dark:text-white truncate">{user.username}</p>
-                            <p className="text-xs text-gray-500 truncate capitalize">{user.role}</p>
-                            <div className="mt-1 px-2 py-0.5 bg-primary/10 rounded text-[10px] text-primary font-mono truncate">
-                                عيادة: {user.clinicId}
+                            <p className="text-xs text-gray-500 truncate capitalize mb-1">{user.role}</p>
+
+                            <div className="flex flex-col gap-1">
+                                {isDemoMode && (
+                                    <div className="mb-2 px-2 py-1 bg-red-100 dark:bg-red-900/30 rounded-lg text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/30 flex items-center gap-1.5 animate-pulse">
+                                        <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                                        <span className="text-[10px] font-black uppercase tracking-widest">إصدار تجريبي (Demo)</span>
+                                    </div>
+                                )}
+                                <div className="flex items-center gap-1.5 px-2 py-1 bg-primary/10 rounded-lg text-primary border border-primary/20">
+                                    <ShieldCheck className="w-3.5 h-3.5" />
+                                    <span className="text-[10px] font-bold tracking-wider">{user.licenseStatus?.plan || user.plan || 'No Plan'}</span>
+                                </div>
+
+                                {(user.licenseStatus?.expiresAt || user.licenseExpiresAt) && (
+                                    <div className="flex items-center gap-1.5 px-2 py-1 bg-amber-50 dark:bg-amber-900/20 rounded-lg text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-800/30">
+                                        <Clock className="w-3.5 h-3.5" />
+                                        <span className="text-[10px] font-medium">
+                                            ينتهي: {new Date(user.licenseStatus?.expiresAt || user.licenseExpiresAt!).toLocaleDateString('ar-DZ')}
+                                        </span>
+                                    </div>
+                                )}
+
+                                <div className="mt-1 px-2 py-0.5 bg-gray-100 dark:bg-slate-600 rounded text-[10px] text-gray-600 dark:text-gray-300 font-mono truncate">
+                                    عيادة: {user.clinicId}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -207,6 +263,18 @@ const Layout = () => {
 
 
                 <div className="p-8 max-w-7xl mx-auto">
+                    {isDemoMode && (
+                        <div
+                            role="status"
+                            className="mb-6 flex items-center gap-3 px-4 py-3 rounded-2xl bg-amber-50/95 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 shadow-sm"
+                        >
+                            <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                            <p className="text-sm font-medium leading-relaxed">
+                                تنبيه: أنت تتصفح نسخة تجريبية؛ التغييرات (إضافة، تعديل، حذف) مؤقتة أثناء الجلسة وتعود لحالتها الأصلية عند إعادة تحميل الصفحة.
+                            </p>
+                        </div>
+                    )}
+
                     {/* Mobile Header */}
                     <header className="lg:hidden mb-6 flex justify-between items-center">
                         <button
@@ -244,6 +312,7 @@ const Layout = () => {
                     </div>
                 </div>
             </main>
+            <DemoToast />
         </div>
     );
 };

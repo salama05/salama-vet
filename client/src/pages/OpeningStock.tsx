@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useContext } from 'react';
 import api from '../api/axios';
 import { Plus, Search, Sparkles, Archive, Calendar, Package, DollarSign, Edit2, Trash2 } from 'lucide-react';
 import Modal from '../components/Modal';
 import SearchableSelect from '../components/SearchableSelect';
+import { AuthContext } from '../context/AuthContext';
 
 const OpeningStock = () => {
+    const { user } = useContext(AuthContext)!;
     const [stocks, setStocks] = useState<any[]>([]);
     const [products, setProducts] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);

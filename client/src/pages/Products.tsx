@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api/axios';
+import { getDemoMockResponse } from '../api/demoMockData';
+import { triggerDemoBlockedToast } from '../components/DemoToast';
 import { Plus, Edit2, Trash2, Search } from 'lucide-react';
 import Modal from '../components/Modal';
 import ExportMenu from '../components/ExportMenu';
+import { AuthContext } from '../context/AuthContext';
+import { useContext } from 'react';
 
 const Products = () => {
+    const { user } = useContext(AuthContext)!;
     const [products, setProducts] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -29,19 +34,35 @@ const Products = () => {
         fetchProducts();
     }, []);
 
+    const isDemoMode = user?.role === 'demo' || localStorage.getItem('demo_mode') === 'true';
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
             const payload = { ...formData, price: 0, minLimit: 5 };
-            if (editingId) {
-                await api.put(`/products/${editingId}`, payload);
+            if (isDemoMode) {
+                if (editingId) {
+                    getDemoMockResponse('PUT', `/products/${editingId}`, payload);
+                    setProducts((prev) =>
+                        prev.map((item) => (item._id === editingId ? { ...item, ...payload } : item))
+                    );
+                    triggerDemoBlockedToast('تم التعديل مؤقتاً في النسخة التجريبية (يعود عند إعادة تحميل الصفحة).');
+                } else {
+                    const created = getDemoMockResponse('POST', '/products', payload);
+                    setProducts((prev) => [created, ...prev]);
+                    triggerDemoBlockedToast('تمت الإضافة مؤقتاً في النسخة التجريبية (تعود البيانات لحالتها الأصلية عند إعادة تحميل الصفحة).');
+                }
             } else {
-                await api.post('/products', payload);
+                if (editingId) {
+                    await api.put(`/products/${editingId}`, payload);
+                } else {
+                    await api.post('/products', payload);
+                }
+                fetchProducts();
             }
             setIsModalOpen(false);
             setEditingId(null);
             setFormData({ name: '' });
-            fetchProducts();
         } catch (error) {
             console.error(error);
         }
@@ -57,6 +78,12 @@ const Products = () => {
 
     const handleDelete = async (id: string) => {
         if (window.confirm('هل أنت متأكد من الحذف؟')) {
+            if (isDemoMode) {
+                getDemoMockResponse('DELETE', `/products/${id}`);
+                setProducts((prev) => prev.filter((item) => item._id !== id));
+                triggerDemoBlockedToast('تم الحذف مؤقتاً في النسخة التجريبية (يعود عند إعادة تحميل الصفحة).');
+                return;
+            }
             try {
                 await api.delete(`/products/${id}`);
                 fetchProducts();
@@ -97,8 +124,8 @@ const Products = () => {
                 </div>
                 <button
                     onClick={() => {
-                        setEditingId(null); // Changed from setEditingProduct to setEditingId to match existing state
-                        setFormData({ name: '' }); // Removed productName as it's not in current formData state
+                        setEditingId(null);
+                        setFormData({ name: '' });
                         setIsModalOpen(true);
                     }}
                     className="w-full md:w-auto bg-gradient-to-r from-primary to-indigo-600 text-white px-6 py-3 rounded-xl flex items-center justify-center shadow-lg shadow-primary/30 hover:shadow-primary/50 hover:-translate-y-0.5 transition-all duration-300 font-medium"

@@ -3,14 +3,18 @@ require('dotenv').config();
 
 const API_URL = 'http://localhost:5000/api';
 
-// Test data for two different clinics
+// Helper to generate unique suffix
+const getUniqueId = () => Date.now().toString() + Math.floor(Math.random() * 1000);
+const uniqueId = getUniqueId();
+
+// Test data for two different clinics with unique user data
 const clinic1User = {
-    username: 'clinic1_admin',
+    username: `clinic1_admin_${uniqueId}`,
     password: process.env.TEST_PASSWORD || 'test123',
 };
 
 const clinic2User = {
-    username: 'clinic2_admin',
+    username: `clinic2_admin_${uniqueId}`,
     password: process.env.TEST_PASSWORD || 'test123',
 };
 
@@ -27,6 +31,7 @@ const createApiClient = (token) => {
 async function testDataIsolation() {
     console.log('🔒 Testing Data Isolation Between Clinics\n');
     console.log('='.repeat(60));
+    console.log(`Unique Test ID: ${uniqueId}`);
 
     let clinic1Token, clinic2Token;
     let clinic1Id, clinic2Id;
@@ -35,51 +40,25 @@ async function testDataIsolation() {
         // Step 1: Register two users from different clinics
         console.log('\n📝 Step 1: Registering users for two different clinics...\n');
 
-        try {
-            const reg1 = await axios.post(`${API_URL}/auth/register`, {
-                username: clinic1User.username,
-                password: clinic1User.password,
-                role: 'admin'
-            });
-            clinic1Token = reg1.data.token;
-            clinic1Id = reg1.data.clinicId;
-            console.log(`✅ Clinic 1 User created: ${clinic1User.username}`);
-            console.log(`   Clinic ID: ${clinic1Id}`);
-        } catch (error) {
-            if (error.response?.status === 400 && error.response?.data?.message === 'User already exists') {
-                console.log(`ℹ️  Clinic 1 User already exists, logging in...`);
-                const login1 = await axios.post(`${API_URL}/auth/login`, clinic1User);
-                clinic1Token = login1.data.token;
-                clinic1Id = login1.data.clinicId;
-                console.log(`✅ Clinic 1 User logged in: ${clinic1User.username}`);
-                console.log(`   Clinic ID: ${clinic1Id}`);
-            } else {
-                throw error;
-            }
-        }
+        const reg1 = await axios.post(`${API_URL}/auth/register`, {
+            username: clinic1User.username,
+            password: clinic1User.password,
+            role: 'admin'
+        });
+        clinic1Token = reg1.data.token;
+        clinic1Id = reg1.data.clinicId;
+        console.log(`✅ Clinic 1 User created: ${clinic1User.username}`);
+        console.log(`   Clinic ID: ${clinic1Id}`);
 
-        try {
-            const reg2 = await axios.post(`${API_URL}/auth/register`, {
-                username: clinic2User.username,
-                password: clinic2User.password,
-                role: 'admin'
-            });
-            clinic2Token = reg2.data.token;
-            clinic2Id = reg2.data.clinicId;
-            console.log(`✅ Clinic 2 User created: ${clinic2User.username}`);
-            console.log(`   Clinic ID: ${clinic2Id}`);
-        } catch (error) {
-            if (error.response?.status === 400 && error.response?.data?.message === 'User already exists') {
-                console.log(`ℹ️  Clinic 2 User already exists, logging in...`);
-                const login2 = await axios.post(`${API_URL}/auth/login`, clinic2User);
-                clinic2Token = login2.data.token;
-                clinic2Id = login2.data.clinicId;
-                console.log(`✅ Clinic 2 User logged in: ${clinic2User.username}`);
-                console.log(`   Clinic ID: ${clinic2Id}`);
-            } else {
-                throw error;
-            }
-        }
+        const reg2 = await axios.post(`${API_URL}/auth/register`, {
+            username: clinic2User.username,
+            password: clinic2User.password,
+            role: 'admin'
+        });
+        clinic2Token = reg2.data.token;
+        clinic2Id = reg2.data.clinicId;
+        console.log(`✅ Clinic 2 User created: ${clinic2User.username}`);
+        console.log(`   Clinic ID: ${clinic2Id}`);
 
         // Verify different clinic IDs
         if (clinic1Id === clinic2Id) {
@@ -96,33 +75,37 @@ async function testDataIsolation() {
         const api2 = createApiClient(clinic2Token);
 
         // Create a customer for Clinic 1
+        const customer1Name = `Clinic 1 Customer ${uniqueId}`;
         const customer1 = await api1.post('/customers', {
-            name: 'Clinic 1 Customer',
+            name: customer1Name,
             phone: '0111111111',
-            email: 'clinic1@test.com',
+            email: `clinic1_${uniqueId}@test.com`,
             address: 'Clinic 1 Address'
         });
         console.log(`✅ Created customer for Clinic 1: ${customer1.data.name}`);
 
         // Create a customer for Clinic 2
+        const customer2Name = `Clinic 2 Customer ${uniqueId}`;
         const customer2 = await api2.post('/customers', {
-            name: 'Clinic 2 Customer',
+            name: customer2Name,
             phone: '0222222222',
-            email: 'clinic2@test.com',
+            email: `clinic2_${uniqueId}@test.com`,
             address: 'Clinic 2 Address'
         });
         console.log(`✅ Created customer for Clinic 2: ${customer2.data.name}`);
 
         // Create a product for Clinic 1
+        const product1Name = `Clinic 1 Product ${uniqueId}`;
         const product1 = await api1.post('/products', {
-            name: 'Clinic 1 Product',
+            name: product1Name,
             price: 100
         });
         console.log(`✅ Created product for Clinic 1: ${product1.data.name}`);
 
         // Create a product for Clinic 2
+        const product2Name = `Clinic 2 Product ${uniqueId}`;
         const product2 = await api2.post('/products', {
-            name: 'Clinic 2 Product',
+            name: product2Name,
             price: 200
         });
         console.log(`✅ Created product for Clinic 2: ${product2.data.name}`);
@@ -134,7 +117,7 @@ async function testDataIsolation() {
         const clinic1Customers = await api1.get('/customers');
         console.log(`Clinic 1 sees ${clinic1Customers.data.length} customer(s)`);
 
-        const hasClinic2Customer = clinic1Customers.data.some(c => c.name === 'Clinic 2 Customer');
+        const hasClinic2Customer = clinic1Customers.data.some(c => c.name === customer2Name);
         if (hasClinic2Customer) {
             console.log('❌ FAILED: Clinic 1 can see Clinic 2 customer!');
             process.exit(1);
@@ -145,7 +128,7 @@ async function testDataIsolation() {
         const clinic2Customers = await api2.get('/customers');
         console.log(`Clinic 2 sees ${clinic2Customers.data.length} customer(s)`);
 
-        const hasClinic1Customer = clinic2Customers.data.some(c => c.name === 'Clinic 1 Customer');
+        const hasClinic1Customer = clinic2Customers.data.some(c => c.name === customer1Name);
         if (hasClinic1Customer) {
             console.log('❌ FAILED: Clinic 2 can see Clinic 1 customer!');
             process.exit(1);
@@ -156,7 +139,7 @@ async function testDataIsolation() {
         const clinic1Products = await api1.get('/products');
         console.log(`Clinic 1 sees ${clinic1Products.data.length} product(s)`);
 
-        const hasClinic2Product = clinic1Products.data.some(p => p.name === 'Clinic 2 Product');
+        const hasClinic2Product = clinic1Products.data.some(p => p.name === product2Name);
         if (hasClinic2Product) {
             console.log('❌ FAILED: Clinic 1 can see Clinic 2 product!');
             process.exit(1);
@@ -167,7 +150,7 @@ async function testDataIsolation() {
         const clinic2Products = await api2.get('/products');
         console.log(`Clinic 2 sees ${clinic2Products.data.length} product(s)`);
 
-        const hasClinic1Product = clinic2Products.data.some(p => p.name === 'Clinic 1 Product');
+        const hasClinic1Product = clinic2Products.data.some(p => p.name === product1Name);
         if (hasClinic1Product) {
             console.log('❌ FAILED: Clinic 2 can see Clinic 1 product!');
             process.exit(1);
@@ -221,5 +204,4 @@ async function testDataIsolation() {
     }
 }
 
-// Run the test
 testDataIsolation();

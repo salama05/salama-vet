@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import { AuthContext } from '../context/AuthContext';
 import axios from 'axios';
+import api from '../api/axios';
 import { DollarSign, TrendingUp } from 'lucide-react';
 
 const Analysis = () => {
@@ -33,10 +34,29 @@ const Analysis = () => {
 
     useEffect(() => {
         const fetchData = async () => {
-            if (!user?.token) return;
+            if (user?.role === 'demo' || localStorage.getItem('demo_mode') === 'true') {
+                try {
+                    const res = await api.get('/analysis');
+                    setData(res.data);
+                } catch {
+                    setData({
+                        monthlyStats: [],
+                        topProducts: [],
+                        topPurchasedProducts: [],
+                        topTreatments: [],
+                    });
+                } finally {
+                    setLoading(false);
+                }
+                return;
+            }
+            if (!(user as any)?.token) {
+                setLoading(false);
+                return;
+            }
             try {
                 const res = await axios.get('/api/analysis', {
-                    headers: { Authorization: `Bearer ${user.token}` }
+                    headers: { Authorization: `Bearer ${(user as any).token}` }
                 });
                 setData(res.data);
             } catch (error) {
@@ -47,7 +67,7 @@ const Analysis = () => {
         };
 
         fetchData();
-    }, [user?.token]);
+    }, [user]);
 
     if (loading) return <div className="text-center p-10">جاري التحميل...</div>;
     if (!data) return <div className="text-center p-10 text-red-500">حدث خطأ أثناء تحميل البيانات</div>;

@@ -1,5 +1,5 @@
 import React, { useState, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import api from '../api/axios';
 import { Stethoscope } from 'lucide-react';
@@ -8,19 +8,67 @@ const Login = () => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
     const { login } = useContext(AuthContext)!;
     const navigate = useNavigate();
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const performLogin = async (loginUsername: string, loginPassword: string) => {
         setError('');
+        setIsLoading(true);
         try {
-            const { data } = await api.post('/auth/login', { username, password });
+            const { data } = await api.post('/auth/login', {
+                username: loginUsername,
+                password: loginPassword,
+            });
             login(data);
             navigate('/');
         } catch (err: any) {
-            setError(err.response?.data?.message || 'فشل تسجيل الدخول');
+            if (!err.response) {
+                setError('تعذر الاتصال بالخادم. يرجى التأكد من تشغيل الخادم والمحاولة مرة أخرى.');
+            } else if (err.response.status === 401) {
+                setError(
+                    err.response.data?.message === 'Please verify your email first'
+                        ? 'يرجى تفعيل البريد الإلكتروني أولاً'
+                        : 'اسم المستخدم أو كلمة المرور غير صحيحة'
+                );
+            } else if (err.response.status >= 500) {
+                setError('حدث خطأ في الخادم. يرجى المحاولة لاحقاً.');
+            } else {
+                setError(err.response.data?.message || 'فشل تسجيل الدخول');
+            }
+        } finally {
+            setIsLoading(false);
         }
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        await performLogin(username, password);
+    };
+
+    const activateOfflineDemo = (demoUser: string) => {
+        const offlineUser = {
+            _id: 'demo-user-id',
+            username: demoUser,
+            role: 'demo',
+            clinicId: 'demo-clinic-id',
+            email: 'demo@salamavet.local',
+            isVerified: true,
+            plan: 'LIFETIME',
+        };
+        localStorage.setItem('demo_mode', 'true');
+        localStorage.setItem('demo_token', 'offline-demo-jwt-token');
+        localStorage.setItem('demo_user', JSON.stringify(offlineUser));
+        login(offlineUser);
+        navigate('/');
+    };
+
+    const handleDemoLogin = () => {
+        const demoUser = import.meta.env.VITE_DEMO_USERNAME || 'demo';
+        setUsername(demoUser);
+        setPassword(import.meta.env.VITE_DEMO_PASSWORD || 'demo123');
+        setError('');
+        activateOfflineDemo(demoUser);
     };
 
     return (
@@ -54,7 +102,10 @@ const Login = () => {
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">كلمة المرور</label>
+                        <div className="flex justify-between mb-2">
+                            <label className="block text-sm font-medium text-gray-700">كلمة المرور</label>
+                            <Link to="/forgot-password" className="text-sm text-primary hover:underline">نسيت كلمة المرور؟</Link>
+                        </div>
                         <input
                             type="password"
                             required
@@ -67,9 +118,10 @@ const Login = () => {
 
                     <button
                         type="submit"
-                        className="w-full bg-primary hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors shadow-sm"
+                        disabled={isLoading}
+                        className="w-full bg-primary hover:bg-blue-700 disabled:opacity-50 text-white font-semibold py-3 rounded-lg transition-colors shadow-sm"
                     >
-                        دخول
+                        {isLoading ? 'جاري تسجيل الدخول...' : 'دخول'}
                     </button>
                 </form>
 
@@ -83,18 +135,10 @@ const Login = () => {
                 </div>
 
                 <button
-                    onClick={() => {
-                        const demoUser = import.meta.env.VITE_DEMO_USERNAME || 'demo';
-                        const demoPass = import.meta.env.VITE_DEMO_PASSWORD || 'demo123';
-                        setUsername(demoUser);
-                        setPassword(demoPass);
-                        // Optional: automatically submit
-                        setTimeout(() => {
-                            const submitButton = document.querySelector('button[type="submit"]') as HTMLButtonElement;
-                            if (submitButton) submitButton.click();
-                        }, 100);
-                    }}
-                    className="w-full bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold py-3 rounded-lg border border-gray-300 transition-colors flex items-center justify-center gap-2"
+                    type="button"
+                    disabled={isLoading}
+                    onClick={handleDemoLogin}
+                    className="w-full bg-gray-50 hover:bg-gray-100 disabled:opacity-50 text-gray-700 font-semibold py-3 rounded-lg border border-gray-300 transition-colors flex items-center justify-center gap-2"
                 >
                     <span className="flex h-2 w-2 rounded-full bg-green-500"></span>
                     تجربة العرض التجريبي (Demo)

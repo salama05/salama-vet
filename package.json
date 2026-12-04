@@ -2,6 +2,7 @@
     "name": "salama-vet-root",
     "private": true,
     "scripts": {
+        "dev": "npm run electron:dev --prefix client",
         "install:client": "npm install --prefix client",
         "install:server": "npm install --prefix server",
         "build:client": "npm run build --prefix client",

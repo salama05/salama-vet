@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import bcrypt from 'bcryptjs';
+import argon2 from 'argon2';
 import User from './models/User';
 
 dotenv.config();
@@ -15,25 +15,26 @@ const setupDemo = async () => {
         const demoClinicId = 'demo-clinic-id';
 
         const userExists = await User.findOne({ username: demoUsername });
-        const salt = await bcrypt.genSalt(10);
-        const passwordHash = await bcrypt.hash(demoPassword, salt);
+        const passwordHash = await argon2.hash(demoPassword);
 
+        // Delete existing demo user to avoid conflicts
         if (userExists) {
-            userExists.passwordHash = passwordHash;
-            userExists.clinicId = demoClinicId;
-            await userExists.save();
-            console.log(`✅ Demo user updated: ${demoUsername}`);
-        } else {
-            await User.create({
-                username: demoUsername,
-                passwordHash,
-                role: 'demo',
-                clinicId: demoClinicId
-            });
-
-            console.log(`✅ Demo user created: ${demoUsername}`);
-            console.log(`   Clinic ID: ${demoClinicId}`);
+            await User.deleteOne({ username: demoUsername });
+            console.log(`🗑️ Deleted existing demo user: ${demoUsername}`);
         }
+
+        // Create fresh demo user
+        await User.create({
+            username: demoUsername,
+            passwordHash,
+            role: 'demo',
+            clinicId: demoClinicId,
+            plan: 'LIFETIME',
+            isVerified: true
+        });
+
+        console.log(`✅ Demo user created: ${demoUsername}`);
+        console.log(`   Clinic ID: ${demoClinicId}`);
 
         await mongoose.disconnect();
         process.exit(0);

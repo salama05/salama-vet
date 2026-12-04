@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api/axios';
+import { getDemoMockResponse } from '../api/demoMockData';
+import { triggerDemoBlockedToast } from '../components/DemoToast';
 import { Plus, Search, Edit2, Trash2 } from 'lucide-react';
 import Modal from '../components/Modal';
 import SearchableSelect from '../components/SearchableSelect';
 import ExportMenu from '../components/ExportMenu';
+import { AuthContext } from '../context/AuthContext';
+import { useContext } from 'react';
 
 const Purchases = () => {
+    const { user } = useContext(AuthContext)!;
     const [purchases, setPurchases] = useState<any[]>([]);
     const [products, setProducts] = useState<any[]>([]);
     const [suppliers, setSuppliers] = useState<any[]>([]);
@@ -43,9 +48,17 @@ const Purchases = () => {
         setIsModalOpen(true);
     };
 
+    const isDemoMode = user?.role === 'demo' || localStorage.getItem('demo_mode') === 'true';
+
     const handleDelete = async (id: string, e: React.MouseEvent) => {
         e.stopPropagation();
         if (window.confirm('هل أنت متأكد من حذف هذا السجل؟')) {
+            if (isDemoMode) {
+                getDemoMockResponse('DELETE', `/purchases/${id}`);
+                setPurchases((prev) => prev.filter((item) => item._id !== id));
+                triggerDemoBlockedToast('تم الحذف مؤقتاً في النسخة التجريبية (يعود عند إعادة تحميل الصفحة).');
+                return;
+            }
             try {
                 await api.delete(`/purchases/${id}`);
                 alert('تم الحذف بنجاح');
@@ -87,10 +100,50 @@ const Purchases = () => {
                 price: Number(formData.price) || 0
             };
 
-            if (editingId) {
-                await api.put(`/purchases/${editingId}`, payload);
+            if (isDemoMode) {
+                const selectedProduct = products.find((p) => p._id === formData.product);
+                const selectedSupplier = suppliers.find((s) => s._id === formData.supplier);
+                const qty = payload.quantity;
+                const price = payload.price;
+
+                if (editingId) {
+                    getDemoMockResponse('PUT', `/purchases/${editingId}`, payload);
+                    setPurchases((prev) =>
+                        prev.map((item) =>
+                            item._id === editingId
+                                ? {
+                                      ...item,
+                                      ...payload,
+                                      product: selectedProduct ? { _id: selectedProduct._id, name: selectedProduct.name } : item.product,
+                                      supplier: selectedSupplier ? { _id: selectedSupplier._id, name: selectedSupplier.name } : item.supplier,
+                                      total: qty * price,
+                                  }
+                                : item
+                        )
+                    );
+                    triggerDemoBlockedToast('تم التعديل مؤقتاً في النسخة التجريبية (يعود عند إعادة تحميل الصفحة).');
+                } else {
+                    const created = getDemoMockResponse('POST', '/purchases', payload);
+                    const newPurchase = {
+                        ...created,
+                        _id: created._id || `demo-pur-${Date.now()}`,
+                        product: selectedProduct ? { _id: selectedProduct._id, name: selectedProduct.name } : { _id: formData.product, name: 'منتج' },
+                        supplier: selectedSupplier ? { _id: selectedSupplier._id, name: selectedSupplier.name } : { _id: formData.supplier, name: 'مورد' },
+                        quantity: qty,
+                        price,
+                        total: qty * price,
+                        date: payload.date || new Date().toISOString(),
+                    };
+                    setPurchases((prev) => [newPurchase, ...prev]);
+                    triggerDemoBlockedToast('تمت الإضافة مؤقتاً في النسخة التجريبية (تعود البيانات لحالتها الأصلية عند إعادة تحميل الصفحة).');
+                }
             } else {
-                await api.post('/purchases', payload);
+                if (editingId) {
+                    await api.put(`/purchases/${editingId}`, payload);
+                } else {
+                    await api.post('/purchases', payload);
+                }
+                fetchData();
             }
             setIsModalOpen(false);
             setEditingId(null);
@@ -102,15 +155,14 @@ const Purchases = () => {
                 expiryDate: '',
                 date: new Date().toISOString().split('T')[0]
             });
-            fetchData();
         } catch (error) {
             console.error(error);
         }
     };
 
     const filteredPurchases = purchases.filter(p =>
-        p.product?.name.toLowerCase().includes(search.toLowerCase()) ||
-        p.supplier?.name.toLowerCase().includes(search.toLowerCase())
+        (p.product?.name || '').toLowerCase().includes(search.toLowerCase()) ||
+        (p.supplier?.name || '').toLowerCase().includes(search.toLowerCase())
     );
 
     const total = (Number(formData.quantity) || 0) * (Number(formData.price) || 0);

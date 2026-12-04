@@ -9,18 +9,60 @@ import {
     TrendingDown,
     Calendar
 } from 'lucide-react';
+import DatabaseManager from '../components/DatabaseManager';
 
 const Dashboard = () => {
-    const [stats, setStats] = useState<any>(null);
+    const defaultStats = {
+        stats: {
+            totalProducts: 0,
+            totalSalesValue: 0,
+            totalPurchasesValue: 0,
+        },
+        warnings: {
+            lowStock: [],
+            expiring: [],
+        },
+        appointments: [],
+        recent: {
+            sales: [],
+            purchases: [],
+        },
+    };
+
+    const [stats, setStats] = useState<any>(defaultStats);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const fetchStats = async () => {
             try {
+                console.log(`[CLIENT-DEBUG] Fetching stats from: ${api.defaults.baseURL}/dashboard`);
                 const { data } = await api.get('/dashboard');
-                setStats(data);
-            } catch (error) {
+                console.log('[CLIENT-DEBUG] Received stats data');
+                setStats({
+                    ...defaultStats,
+                    ...(data || {}),
+                    stats: {
+                        totalProducts: data?.stats?.totalProducts ?? data?.totalProducts ?? 0,
+                        totalSalesValue: data?.stats?.totalSalesValue ?? data?.totalSales ?? 0,
+                        totalPurchasesValue: data?.stats?.totalPurchasesValue ?? data?.totalPurchases ?? 0,
+                    },
+                    warnings: {
+                        lowStock: data?.warnings?.lowStock ?? data?.lowStockProducts ?? [],
+                        expiring: data?.warnings?.expiring ?? data?.expiringProducts ?? [],
+                    },
+                    appointments: data?.appointments ?? data?.upcomingAppointments ?? [],
+                    recent: {
+                        sales: data?.recent?.sales ?? data?.recentSales ?? [],
+                        purchases: data?.recent?.purchases ?? [],
+                    },
+                });
+            } catch (error: any) {
                 console.error('Error fetching dashboard stats:', error);
+                if (error.response) {
+                    console.error('[CLIENT-DEBUG] Response status:', error.response.status);
+                    console.error('[CLIENT-DEBUG] Response data:', error.response.data);
+                }
+                setStats(defaultStats);
             } finally {
                 setLoading(false);
             }
@@ -60,21 +102,21 @@ const Dashboard = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <StatCard
                     title="إجمالي المنتجات"
-                    value={stats.stats.totalProducts}
+                    value={stats?.stats?.totalProducts ?? 0}
                     icon={Package}
                     gradient="from-blue-500 to-indigo-600"
                     trend="up"
                 />
                 <StatCard
                     title="إجمالي المبيعات"
-                    value={`${stats.stats.totalSalesValue.toLocaleString()} د.ج`}
+                    value={`${(stats?.stats?.totalSalesValue ?? 0).toLocaleString()} د.ج`}
                     icon={DollarSign}
                     gradient="from-emerald-400 to-teal-600"
                     trend="up"
                 />
                 <StatCard
                     title="قيمة المشتريات"
-                    value={`${stats.stats.totalPurchasesValue.toLocaleString()} د.ج`}
+                    value={`${(stats?.stats?.totalPurchasesValue ?? 0).toLocaleString()} د.ج`}
                     icon={ShoppingCart}
                     gradient="from-orange-400 to-red-500"
                     trend="down"
@@ -138,7 +180,7 @@ const Dashboard = () => {
                             </div>
                             <span>تنبيهات المخزون</span>
                         </h3>
-                        <span className="text-xs font-bold bg-red-100 text-red-600 px-2 py-1 rounded-full">{stats.warnings.lowStock.length} منتج</span>
+                        <span className="text-xs font-bold bg-red-100 text-red-600 px-2 py-1 rounded-full">{stats?.warnings?.lowStock?.length ?? 0} منتج</span>
                     </div>
 
                     <div className="overflow-hidden rounded-xl border border-gray-100 dark:border-gray-700">
@@ -151,16 +193,16 @@ const Dashboard = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
-                                {stats.warnings.lowStock.map((item: any) => (
+                                {(stats?.warnings?.lowStock ?? []).map((item: any) => (
                                     <tr key={item._id} className="group hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                                         <td className="px-4 py-3 font-medium text-gray-700 dark:text-gray-200">{item.name}</td>
                                         <td className="px-4 py-3">
                                             <span className="text-red-600 font-bold bg-red-50 px-2 py-0.5 rounded-full">{item.quantity}</span>
                                         </td>
-                                        <td className="px-4 py-3 text-gray-500">{item.minLimit}</td>
+                                        <td className="px-4 py-3 text-gray-500">{item.minLimit ?? item.minQuantity ?? 0}</td>
                                     </tr>
                                 ))}
-                                {stats.warnings.lowStock.length === 0 && (
+                                {(!stats?.warnings?.lowStock || stats.warnings.lowStock.length === 0) && (
                                     <tr>
                                         <td colSpan={3} className="px-4 py-8 text-center text-gray-400">
                                             المخزون بوضع ممتاز ✅
@@ -181,7 +223,7 @@ const Dashboard = () => {
                             </div>
                             <span>تنبيهات الصلاحية (30 يوم)</span>
                         </h3>
-                        <span className="text-xs font-bold bg-yellow-100 text-yellow-600 px-2 py-1 rounded-full">{stats.warnings.expiring.length} منتج</span>
+                        <span className="text-xs font-bold bg-yellow-100 text-yellow-600 px-2 py-1 rounded-full">{stats?.warnings?.expiring?.length ?? 0} منتج</span>
                     </div>
 
                     <div className="overflow-hidden rounded-xl border border-gray-100 dark:border-gray-700">
@@ -193,7 +235,7 @@ const Dashboard = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
-                                {stats.warnings.expiring.map((item: any) => (
+                                {(stats?.warnings?.expiring ?? []).map((item: any) => (
                                     <tr key={item._id} className="group hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                                         <td className="px-4 py-3 font-medium text-gray-700 dark:text-gray-200">{item.name}</td>
                                         <td className="px-4 py-3 font-medium text-yellow-600 bg-yellow-50/30" dir="ltr">
@@ -201,7 +243,7 @@ const Dashboard = () => {
                                         </td>
                                     </tr>
                                 ))}
-                                {stats.warnings.expiring.length === 0 && (
+                                {(!stats?.warnings?.expiring || stats.warnings.expiring.length === 0) && (
                                     <tr>
                                         <td colSpan={2} className="px-4 py-8 text-center text-gray-400">
                                             لا توجد منتجات منتهية الصلاحية قريباً ✅
@@ -213,6 +255,9 @@ const Dashboard = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Database Manager (Move to bottom here) */}
+            <DatabaseManager />
         </div>
     );
 };

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import bcrypt from 'bcryptjs';
+import argon2 from 'argon2';
 import User from './models/User';
 
 dotenv.config();
@@ -20,8 +20,7 @@ const seedUser = async () => {
             process.exit(1);
         }
 
-        const salt = await bcrypt.genSalt(10);
-        const passwordHash = await bcrypt.hash(adminPassword, salt);
+        const passwordHash = await argon2.hash(adminPassword);
 
         try {
             await User.collection.drop();

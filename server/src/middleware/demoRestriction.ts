@@ -16,21 +16,29 @@ export const restrictDemo = (req: AuthRequest, res: Response, next: NextFunction
         return next();
     }
 
-    const demoUsername = process.env.DEMO_USERNAME || 'demo';
     let user = req.user;
 
-    // If req.user is not set (middleware applied before protect), try to decode token
-    if (!user && req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-        try {
-            const token = req.headers.authorization.split(' ')[1];
-            const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret') as any;
-            user = decoded;
-        } catch (error) {
-            // If token fails, let 'protect' middleware handle it later
+    // If req.user is not set (middleware applied before protect), try to decode token from header OR cookies
+    if (!user) {
+        let token;
+        if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+            token = req.headers.authorization.split(' ')[1];
+        } else if (req.cookies && req.cookies.jwt) {
+            token = req.cookies.jwt;
+        }
+
+        if (token) {
+            try {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret') as any;
+                user = decoded;
+            } catch (error) {
+                // If token fails, let 'protect' middleware handle it later
+            }
         }
     }
 
-    if (user && user.username === demoUsername) {
+    // Restrict if user is in 'demo' role
+    if (user && user.role === 'demo') {
         const restrictedMethods = ['POST', 'PUT', 'DELETE', 'PATCH'];
 
         if (restrictedMethods.includes(req.method)) {

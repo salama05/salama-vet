@@ -19,6 +19,18 @@ dist/
 build/
 out/
 .next/
+dist-electron/
+release/
+
+# Downloaded binaries & local database
+mongo.zip
+client/database/
+backups/
+
+# Generated runtime & code outputs
+electron_log.txt
+server/codes_output.txt
+generated_licenses.txt
 
 # IDE files
 .vscode/

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="100" fill="#ffffff"/>
+  <!-- Medical Cross -->
+  <path d="M120 216h72v-72c0-13.2 10.8-24 24-24h80c13.2 0 24 10.8 24 24v72h72c13.2 0 24 10.8 24 24v80c0 13.2-10.8 24-24 24h-72v72c0 13.2-10.8 24-24 24h-80c-13.2 0-24-10.8-24-24v-72h-72c-13.2 0-24-10.8-24-24v-80c0-13.2 10.8-24 24-24z" fill="#10b981"/>
+  <!-- Paw Print Silhouette -->
+  <circle cx="256" cy="230" r="40" fill="white"/>
+  <circle cx="190" cy="270" r="30" fill="white"/>
+  <circle cx="322" cy="270" r="30" fill="white"/>
+  <path d="M256 380c-40 0-80-30-80-80 0-20 20-40 80-40s80 20 80 40c0 50-40 80-80 80z" fill="white"/>
+</svg>
