@@ -18,8 +18,6 @@ import {
 import { ar } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Plus, Clock, User, Activity, FileText, X, Check, Trash2 } from 'lucide-react';
 import ExportMenu from '../components/ExportMenu';
-import { AuthContext } from '../context/AuthContext';
-import { useContext } from 'react';
 
 interface Appointment {
     _id: string;
@@ -38,7 +36,6 @@ interface Customer {
 }
 
 const Appointments: React.FC = () => {
-    const { user } = useContext(AuthContext)!;
     const [currentDate, setCurrentDate] = useState(new Date());
     const [appointments, setAppointments] = useState<Appointment[]>();
     const [customers, setCustomers] = useState<Customer[]>();

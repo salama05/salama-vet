@@ -3,11 +3,8 @@ import api from '../api/axios';
 import { Plus, Edit2, Trash2, Search, Eye, DollarSign } from 'lucide-react';
 import Modal from '../components/Modal';
 import ExportMenu from '../components/ExportMenu';
-import { AuthContext } from '../context/AuthContext';
-import { useContext } from 'react';
 
 const Suppliers = () => {
-    const { user } = useContext(AuthContext)!;
     const [suppliers, setSuppliers] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);

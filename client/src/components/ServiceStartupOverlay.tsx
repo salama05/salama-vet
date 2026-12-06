@@ -27,7 +27,7 @@ const ServiceStartupOverlay: React.FC = () => {
 
         checkInitialStatus();
 
-        const unsubscribe = (window as any).electron.onServiceStatus((data: ServiceStatus) => {
+        (window as any).electron.onServiceStatus((data: ServiceStatus) => {
             if (data.service === 'mongodb') {
                 if (data.status === 'ready') setMongoStatus('ready');
                 if (data.status === 'error') {

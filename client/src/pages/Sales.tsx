@@ -4,11 +4,8 @@ import { Plus, Search, Edit2, Trash2 } from 'lucide-react';
 import Modal from '../components/Modal';
 import SearchableSelect from '../components/SearchableSelect';
 import ExportMenu from '../components/ExportMenu';
-import { AuthContext } from '../context/AuthContext';
-import { useContext } from 'react';
 
 const Sales = () => {
-    const { user } = useContext(AuthContext)!;
     const [sales, setSales] = useState<any[]>([]);
     const [products, setProducts] = useState<any[]>([]);
     const [customers, setCustomers] = useState<any[]>([]);
